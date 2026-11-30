@@ -2,10 +2,12 @@ import sys
 from PyQt5 import QtWidgets
 from skyclient import Ui_SkyClient
 from PyQt5.QtGui import QIcon
-from PyQt5.QtCore import QObject, QThread, pyqtSignal
+from PyQt5.QtCore import QObject, QThread, pyqtSignal, QThreadPool
 from PyQt5.QtWidgets import *
 from SkylurkProtocol import *
 from socket import *
+import struct
+
 #from threading import *
 
 DHOST = 'localhost' # Default remote host where most, if not all servers are located.
@@ -17,7 +19,7 @@ class Worker(QObject):
     lurk_message = pyqtSignal(bytes)
     
 class SocketHandler(QObject):
-
+    #data_received = LurkType
     data_received = QtCore.pyqtSignal(bytes)
     disconnected =pyqtSignal()
     connection_error = pyqtSignal(str)
@@ -41,7 +43,9 @@ class SocketHandler(QObject):
             print("Connected")
             self.running = True
             print(f"Starting listen, running: {self.running}")
-            self.Listen()
+            #self.Listen()
+            pool = QThreadPool.globalInstance()
+            pool.start(self.Listen)
         except OSError as e:
             print("error...")
             print(str(e))
@@ -55,7 +59,6 @@ class SocketHandler(QObject):
             self.socket = None
 
     def getType(self, length):
-        print("Getting type")
         data = self.socket.recv(1)
 
         if not data:
@@ -67,7 +70,6 @@ class SocketHandler(QObject):
             print("Improper packet type")
             return None
         
-
         return packetType
 
 
@@ -77,16 +79,46 @@ class SocketHandler(QObject):
         while self.running:
             try:
                 rectype = self.getType(1)
-                #print(f"received: {rectype}")
 
-                if not rectype:
-                    #print("Client disconnected...")
+                if rectype is None:
+                    print("Client disconnected...")
                     break
 
-                packetType = rectype
-                print(f"packet type: {packetType}")
-                self.data_received.emit(bytes([packetType.value]))
+                packetLen = LurkTypeLen[rectype.name].value
+                data = self.socket.recv(packetLen - 1)
+
+                packet = bytes([rectype.value]) + data
+
+                if rectype == 1:
+                    print(f"rectype {rectype} message")
+                    
+                    desclen = struct.unpack("<H", data[1:2])[0]
+                    print(desclen)
+
+
+                if rectype == 7:
+                    print(f"rectype {rectype} Error")
                 
+                if rectype == 9:
+                    print(f"rectype {rectype} Room")
+
+                if rectype == 10:
+                    print(f"rectype {rectype} Character")
+
+                if rectype == 11:
+                    print(f"rectype {rectype} Game")
+                    desclen = struct.unpack("<H", data[4:6])[0]
+                    data += self.socket.recv(desclen)
+                    #print(desclen)
+
+                if rectype == 13:
+                    print(f"rectype {rectype} Connection")
+
+                if rectype == 14:
+                    print(f"rectype {rectype} Version")
+
+
+                self.data_received.emit(packet)
                 
 
             except OSError as e:
@@ -162,8 +194,43 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         ML.setData(ML.index(row), text)
         self.ui.Connections.scrollToTop()
 
-    def handleData(packetType):
-        pass
+    def handleData(self, packet):
+        lurktype = LurkType(packet[0])
+        data = packet[1:]
+        print(f"lurktype {lurktype}")
+        print(f"data: {data}")
+        match lurktype:
+            case 1:
+                print(f"Received Message {lurktype}")
+            case 2:
+                print(f"Received Changeroom {lurktype}")
+            case 3:
+                print(f"Received Fight {lurktype}")
+            case 4:
+                print(f"Received PvPFight {lurktype}")
+            case 5:
+                print(f"Received Loot {lurktype}")
+            case 6:
+                print(f"Received Start {lurktype}")
+            case 7:
+                print(f"Received Error {lurktype}")
+            case 8:
+                print(f"Received Accept {lurktype}")
+            case 9:
+                print(f"Received Room {lurktype}")
+            case 10:
+                print(f"Received Character {lurktype}")
+            case 11:
+                print(f"Received Game {lurktype}")
+            case 12:
+                print(f"Received Leave {lurktype}")
+            case 13:
+                print(f"Received Connection {lurktype}")
+            case 14:
+                print(f"Received Version {lurktype}")
+            case _:
+                print(f"Unhandled Type: {lurktype}")
+
 
     def SendMessage(self, recipient:str, sender:str, message :str):
         None
