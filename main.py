@@ -8,8 +8,8 @@ from SkylurkProtocol import *
 from socket import *
 #from threading import *
 
-#DHOST = 'localhost' # Default remote host where most, if not all servers are located.
-DHOST = 'isoptera.lcsc.edu'
+DHOST = 'localhost' # Default remote host where most, if not all servers are located.
+#DHOST = 'isoptera.lcsc.edu'
 DPORT = 5005 # Default port for SkyServer.
 s = None
 
@@ -56,7 +56,7 @@ class SocketHandler(QObject):
 
     def getType(self, length):
         print("Getting type")
-        data = self.socket.recv( 1, MSG_PEEK)
+        data = self.socket.recv(1)
 
         if not data:
             print("No packet type")
@@ -67,11 +67,8 @@ class SocketHandler(QObject):
             print("Improper packet type")
             return None
         
-        print(f"Type: {packetType}")
-        packetLen = LurkTypeLen[packetType.name]
-        print(f"Len: {packetLen}")
 
-        return packetType, packetLen
+        return packetType
 
 
     @QtCore.pyqtSlot()
@@ -86,9 +83,10 @@ class SocketHandler(QObject):
                     #print("Client disconnected...")
                     break
 
-                packetType, packetLen = rectype
-                
+                packetType = rectype
+                print(f"packet type: {packetType}")
                 self.data_received.emit(bytes([packetType.value]))
+                
                 
 
             except OSError as e:
@@ -140,6 +138,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.socket_handler = SocketHandler()
         self.socket_handler.moveToThread(self.thread)
         self.thread.start()
+        self.socket_handler.data_received.connect(self.handleData)
         self.threads = []
 
     def AppendOutputView(self, text : str):
@@ -162,6 +161,9 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         ML.insertRow(row)
         ML.setData(ML.index(row), text)
         self.ui.Connections.scrollToTop()
+
+    def handleData(packetType):
+        pass
 
     def SendMessage(self, recipient:str, sender:str, message :str):
         None
