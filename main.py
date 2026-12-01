@@ -110,8 +110,8 @@ class SocketHandler(QObject):
 
                 if rectype == 11:
                     #print(f"rectype {rectype} Game")
-                    desclen = struct.unpack("<H", data[3:5])[0]
-                    print(f"desclen: {desclen}")
+                    desclen = struct.unpack("<H", data[4:6])[0]
+                    print(f"game desc_len: {desclen}")
                     data += self.socket.recv(desclen)
                     #print(desclen)
 
@@ -123,6 +123,7 @@ class SocketHandler(QObject):
                 if rectype == 14:
                     #print(f"rectype {rectype} Version")
                     desclen = struct.unpack("<H", data[2:4])[0]
+                    print(f"version desc_len: {desclen}")
                     data += self.socket.recv(desclen)
 
                 packet = bytes([rectype.value]) + data
@@ -205,7 +206,6 @@ class SkyClientWindow(QtWidgets.QMainWindow):
     def handleData(self, packet):
         lurktype = LurkType(packet[0])
         data = packet[1:]
-        print(f"type: {lurktype}\ndata: {data}")
 
         match lurktype:
             case 1:
@@ -239,7 +239,14 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 chrctr = struct.unpack(Lurk.Character.format, packet)
 
             case 11:
-                gme = struct.unpack(Lurk.Game.format, data)
+                gme = struct.unpack(Lurk.Game.format, data[:6])
+                InitPoints = gme[0]
+                StatLimit = gme[1]
+                DescLen = gme[2]
+                Description = data[6:6 + DescLen].decode('utf-8')
+                self.AppendOutputView(Description)
+                self.AppendOutputView(f"Initial Points: {InitPoints}")
+                self.AppendOutputView(f"    Stat Limit: {StatLimit}")
 
             case 12:
                 lve = struct.unpack(Lurk.Leave.format, packet)
@@ -249,7 +256,12 @@ class SkyClientWindow(QtWidgets.QMainWindow):
 
             case 14:
                 vrsn = struct.unpack(Lurk.Version.format, packet)
-                
+                self.AppendOutputView(f"Version {vrsn[1]}.{vrsn[2]}")
+                self.AppendOutputView(f"{vrsn[3]} Extensions")
+                #if vrsn[3] < 0:
+                #   for enumerate vrsn[3]:
+                #       print(extension)
+
             case _:
                 print(f"Unhandled Type: {lurktype}")
 
