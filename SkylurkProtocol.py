@@ -105,7 +105,7 @@ class Lurk:
 
     class Character:
         Type = LurkType.Character
-        format = "<B32sBHHHHHHH"
+        format = "<32sBHHHHHHH"
         Name = ""
         Flags = 0
         Attack = 0
@@ -141,7 +141,7 @@ class Lurk:
 
     class Game:
         Type = LurkType.Game
-        format = "<BHHH"
+        format = "<HHH"
 
         def __init__(self, 
                      InitPts : int,

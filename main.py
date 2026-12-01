@@ -10,8 +10,8 @@ import struct
 
 #from threading import *
 
-DHOST = 'localhost' # Default remote host where most, if not all servers are located.
-#DHOST = 'isoptera.lcsc.edu'
+#DHOST = 'localhost' # Default remote host where most, if not all servers are located.
+DHOST = 'isoptera.lcsc.edu'
 DPORT = 5005 # Default port for SkyServer.
 s = None
 
@@ -87,40 +87,48 @@ class SocketHandler(QObject):
                 packetLen = LurkTypeLen[rectype.name].value
                 data = self.socket.recv(packetLen - 1)
 
-                packet = bytes([rectype.value]) + data
-
                 if rectype == 1:
-                    print(f"rectype {rectype} message")
-                    
-                    desclen = struct.unpack("<H", data[1:2])[0]
+                    #print(f"rectype {rectype} message")
+                    desclen = struct.unpack("<H", data[0:2])[0]
                     print(desclen)
-
+                    data += self.socket.recv(desclen)
 
                 if rectype == 7:
-                    print(f"rectype {rectype} Error")
+                    #print(f"rectype {rectype} Error")
+                    desclen = struct.unpack("<H", data[1:3])[0]
+                    data += self.socket.recv(desclen)
                 
                 if rectype == 9:
-                    print(f"rectype {rectype} Room")
+                    #print(f"rectype {rectype} Room")
+                    desclen = struct.unpack("<H", data[34:36])[0]
+                    data += self.socket.recv(desclen)
 
                 if rectype == 10:
-                    print(f"rectype {rectype} Character")
+                    #print(f"rectype {rectype} Character")
+                    desclen = struct.unpack("<H", data[45:47])[0]
+                    data += self.socket.recv(desclen)
 
                 if rectype == 11:
-                    print(f"rectype {rectype} Game")
-                    desclen = struct.unpack("<H", data[4:6])[0]
+                    #print(f"rectype {rectype} Game")
+                    desclen = struct.unpack("<H", data[3:5])[0]
+                    print(f"desclen: {desclen}")
                     data += self.socket.recv(desclen)
                     #print(desclen)
 
                 if rectype == 13:
-                    print(f"rectype {rectype} Connection")
+                    #print(f"rectype {rectype} Connection")
+                    desclen = struct.unpack("<H", data[34:36])[0]
+                    data += self.socket.recv(desclen)
 
                 if rectype == 14:
-                    print(f"rectype {rectype} Version")
+                    #print(f"rectype {rectype} Version")
+                    desclen = struct.unpack("<H", data[2:4])[0]
+                    data += self.socket.recv(desclen)
 
+                packet = bytes([rectype.value]) + data
 
                 self.data_received.emit(packet)
                 
-
             except OSError as e:
                 print(str(e))
                 break
@@ -197,39 +205,54 @@ class SkyClientWindow(QtWidgets.QMainWindow):
     def handleData(self, packet):
         lurktype = LurkType(packet[0])
         data = packet[1:]
-        print(f"lurktype {lurktype}")
-        print(f"data: {data}")
+        print(f"type: {lurktype}\ndata: {data}")
+
         match lurktype:
             case 1:
-                print(f"Received Message {lurktype}")
+                msg = struct.unpack(Lurk.Message.format, packet)
+
             case 2:
-                print(f"Received Changeroom {lurktype}")
+                Chngrm = struct.unpack(Lurk.Changeroom.format, packet)
+
             case 3:
-                print(f"Received Fight {lurktype}")
+                fite = struct.unpack(Lurk.Fight.format, packet)
+
             case 4:
-                print(f"Received PvPFight {lurktype}")
+                pvp = struct.unpack(Lurk.PvPFight.format, packet)
+
             case 5:
-                print(f"Received Loot {lurktype}")
+                loots = struct.unpack(Lurk.Loot.format, packet)
+
             case 6:
-                print(f"Received Start {lurktype}")
+                startl = struct.unpack(Lurk.Start.format, packet)
+
             case 7:
-                print(f"Received Error {lurktype}")
+                err = struct.unpack(Lurk.Error.format, packet)
+
             case 8:
-                print(f"Received Accept {lurktype}")
+                acpt = struct.unpack(Lurk.Accept.format, packet)
+
             case 9:
-                print(f"Received Room {lurktype}")
+                rm = struct.unpack(Lurk.Room.format, packet)
+
             case 10:
-                print(f"Received Character {lurktype}")
+                chrctr = struct.unpack(Lurk.Character.format, packet)
+
             case 11:
-                print(f"Received Game {lurktype}")
+                gme = struct.unpack(Lurk.Game.format, data)
+
             case 12:
-                print(f"Received Leave {lurktype}")
+                lve = struct.unpack(Lurk.Leave.format, packet)
+
             case 13:
-                print(f"Received Connection {lurktype}")
+                cnct = struct.unpack(Lurk.Connection.format, packet)
+
             case 14:
-                print(f"Received Version {lurktype}")
+                vrsn = struct.unpack(Lurk.Version.format, packet)
+                
             case _:
                 print(f"Unhandled Type: {lurktype}")
+
 
 
     def SendMessage(self, recipient:str, sender:str, message :str):
