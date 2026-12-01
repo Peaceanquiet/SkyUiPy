@@ -188,6 +188,13 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         OL.setData(OL.index(row), text)
         self.ui.OutputListView.scrollToBottom()
 
+    def AppendMessageView(self, recpnt:str, text:str):
+        ML = self.MessageList
+        row = ML.rowCount()
+        ML.insertRow(row)
+        msg = f"[{recpnt}]: {text}"
+        ML.setData(ML.index(row), msg)
+
     def AppendRoomView(self, text : str):
         CL = self.ConnectionsList
         row = CL.rowCount()
@@ -212,16 +219,20 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             case 1:
                 msg = struct.unpack(Lurk.Message.format, packet[:67])
                 msglen = msg[1]
-                msgRcpnt = msg[2]
-                msgSendr = msg[3]
-                eosnm = msg[4]
-                message = packet[67:67 + msglen].decode('utf-8')
+                msgRcpnt = msg[2].split(b'\0', 1)[0].decode('utf-8')
+                msgSendr = msg[3].split(b'\0', 1)[0].decode('utf-8')
+                eosnm = msg[4].split(b'\0', 1)[0].decode('utf-8')
+                if msgSendr == "Server":
+                    eosnm = ""
+
+                message = packet[67:67 + msglen].decode('utf-8').strip()
 
                 print(f"   Message length: {msglen}")
                 print(f"Message Recipient: {msgRcpnt}")
                 print(f"   Message Sender: {msgSendr}")
                 print(f"    Message eosnm: {eosnm}")
-
+                print(f"          Message: {message}")
+                self.AppendMessageView(msgSendr, message)
 
             case 2:
                 Chngrm = struct.unpack(Lurk.Changeroom.format, packet)
