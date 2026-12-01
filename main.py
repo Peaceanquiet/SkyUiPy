@@ -90,7 +90,6 @@ class SocketHandler(QObject):
                 if rectype == 1:
                     #print(f"rectype {rectype} message")
                     desclen = struct.unpack("<H", data[0:2])[0]
-                    print(desclen)
                     data += self.socket.recv(desclen)
 
                 if rectype == 7:
@@ -206,10 +205,23 @@ class SkyClientWindow(QtWidgets.QMainWindow):
     def handleData(self, packet):
         lurktype = LurkType(packet[0])
         data = packet[1:]
+        print(f"lurktype: {lurktype}")
+        print(f"data: {data}")
 
         match lurktype:
             case 1:
-                msg = struct.unpack(Lurk.Message.format, packet)
+                msg = struct.unpack(Lurk.Message.format, packet[:67])
+                msglen = msg[1]
+                msgRcpnt = msg[2]
+                msgSendr = msg[3]
+                eosnm = msg[4]
+                message = packet[67:67 + msglen].decode('utf-8')
+
+                print(f"   Message length: {msglen}")
+                print(f"Message Recipient: {msgRcpnt}")
+                print(f"   Message Sender: {msgSendr}")
+                print(f"    Message eosnm: {eosnm}")
+
 
             case 2:
                 Chngrm = struct.unpack(Lurk.Changeroom.format, packet)

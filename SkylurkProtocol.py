@@ -33,11 +33,11 @@ class Lurk:
         format = "<BH32s30s2s"
         
         def __init__(self, Recipient : str, Sender : str, EOSNM : str, Message_Len : int):
+            self.format = format
+            self.Message_Len = Message_Len
             self.Recipient = Recipient
             self.Sender = Sender
             self.EOSNM = EOSNM
-            self.Message_Len = Message_Len
-            self.format = format
 
     class Changeroom:
         Type = LurkType.Changeroom
