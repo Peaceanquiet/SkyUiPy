@@ -110,7 +110,6 @@ class SocketHandler(QObject):
                 if rectype == 11:
                     #print(f"rectype {rectype} Game")
                     desclen = struct.unpack("<H", data[4:6])[0]
-                    print(f"game desc_len: {desclen}")
                     data += self.socket.recv(desclen)
                     #print(desclen)
 
@@ -122,7 +121,6 @@ class SocketHandler(QObject):
                 if rectype == 14:
                     #print(f"rectype {rectype} Version")
                     desclen = struct.unpack("<H", data[2:4])[0]
-                    print(f"version desc_len: {desclen}")
                     data += self.socket.recv(desclen)
 
                 packet = bytes([rectype.value]) + data
@@ -226,12 +224,6 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                     eosnm = ""
 
                 message = packet[67:67 + msglen].decode('utf-8').strip()
-
-                print(f"   Message length: {msglen}")
-                print(f"Message Recipient: {msgRcpnt}")
-                print(f"   Message Sender: {msgSendr}")
-                print(f"    Message eosnm: {eosnm}")
-                print(f"          Message: {message}")
                 self.AppendMessageView(msgSendr, message)
 
             case 2:
