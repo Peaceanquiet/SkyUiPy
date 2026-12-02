@@ -29,7 +29,7 @@ LurkTypeLen = IntEnum('LurkTypeLength', [('Message', 67), ('Changeroom', 3), ('F
 
 class Lurk:
     class Message:
-        Type = LurkType.Message
+        Type = LurkType.Message # 1
         format = "<BH32s30s2s"
         
         def __init__(self, Recipient : str, Sender : str, EOSNM : str, Message_Len : int):
@@ -40,22 +40,22 @@ class Lurk:
             self.EOSNM = EOSNM
 
     class Changeroom:
-        Type = LurkType.Changeroom
+        Type = LurkType.Changeroom # 2
         format = "<BH"
+
 
         def __init__(self, RoomNum : int):
             self.RoomNum = RoomNum
             self.format = format
 
     class Fight:
-        Type = LurkType.Fight
+        Type = LurkType.Fight # 3
         format = "<B"
-
         def __init(self):
             self.format = format
 
     class PvPFight:
-        Type = LurkType.PvPFight
+        Type = LurkType.PvPFight # 4
         format = "<B32s"
 
         def __init__(self, Recipient : str):
@@ -63,7 +63,7 @@ class Lurk:
             self.format = format
 
     class Loot:
-        Type = LurkType.Loot
+        Type = LurkType.Loot # 5
         format = "<B32s"
 
         def __init__(self, Recipient : str):
@@ -71,13 +71,14 @@ class Lurk:
             self.format = format
 
     class Start:
-        Type = LurkType.Start
+        Type = LurkType.Start # 6
         format = "<B"
+
         def __init(self):
             self.format = format
 
     class Error:
-        Type = LurkType.Error
+        Type = LurkType.Error # 7
         format = "<BBH"
 
         def __init__(self, ErrorCode : int, MsgLength : int, Message : str):
@@ -86,7 +87,7 @@ class Lurk:
             self.Message = Message
             self.format = format
     class Accept:
-        Type = LurkType.Accept
+        Type = LurkType.Accept # 8
         format = "<BB"
 
         def __init__(self, Action : str):
@@ -94,8 +95,9 @@ class Lurk:
             self.format = format
 
     class Room:
-        Type = LurkType.Room
+        Type = LurkType.Room # 9
         format = "<BH32sH"
+
         def __init__(self, RoomNum : int, RoomName : str, DescLen : int, RoomDesc : str):
             self.RoomNum = RoomNum
             self.RoomName = RoomName
@@ -104,8 +106,9 @@ class Lurk:
             self.format = format
 
     class Character:
-        Type = LurkType.Character
-        format = "<32sBHHHHHHH"
+        Type = LurkType.Character # 10
+        format = "<B32sBHHHhHHH"
+
         Name = ""
         Flags = 0
         Attack = 0
@@ -140,8 +143,8 @@ class Lurk:
             self.format = format
 
     class Game:
-        Type = LurkType.Game
-        format = "<HHH"
+        Type = LurkType.Game # 11
+        format = "<BHHH"
 
         def __init__(self, 
                      InitPts : int,
@@ -155,12 +158,13 @@ class Lurk:
             self.format = format
 
     class Leave:
-        Type = LurkType.Leave
+        Type = LurkType.Leave # 12
         format = "<B"
 
     class Connection:
-        Type = LurkType.Connection
+        Type = LurkType.Connection # 13
         format = "<BH32sH"
+
         def __init__(self,
                      RoomNum : int,
                      RoomName : str,
@@ -173,8 +177,8 @@ class Lurk:
             self.format = format
 
     class Version:
-        Type = LurkType.Version
-        format = "<BBBH"
+        Type = LurkType.Version # 14
+        format = "<BBBBB"
 
         def __init__(self,
                      VerMaj : int,
@@ -216,5 +220,4 @@ class Lurk:
 # -------------------------------------------------
 # - unsigned long long - bytes of length 1 - 15          - 
 
-#msgfmt = "bh"
-#message = struct.pack(msgfmt, )
+# 

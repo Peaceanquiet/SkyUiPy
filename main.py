@@ -9,6 +9,7 @@ from socket import *
 import struct
 
 #from threading import *
+# Icon attribution <a href="https://www.flaticon.com/free-icons/rpg" title="rpg icons">Rpg icons created by kliwir art - Flaticon</a>
 
 #DHOST = 'localhost' # Default remote host where most, if not all servers are located.
 DHOST = 'isoptera.lcsc.edu'
@@ -59,7 +60,7 @@ class SocketHandler(QObject):
             self.socket = None
 
     def getType(self, length):
-        data = self.socket.recv(1)
+        data = self.socket.recv(1, MSG_PEEK)
 
         if not data:
             print("No packet type")
@@ -85,46 +86,50 @@ class SocketHandler(QObject):
                     break
 
                 packetLen = LurkTypeLen[rectype.name].value
-                data = self.socket.recv(packetLen - 1)
+                data = self.socket.recv(packetLen)
+                print(f"  rectype: {rectype}")
+                print(f"packetlen: {packetLen}")
+                print(f"     data: {data}")
 
                 if rectype == 1:
                     #print(f"rectype {rectype} message")
-                    desclen = struct.unpack("<H", data[0:2])[0]
-                    data += self.socket.recv(desclen)
+                    desclen = struct.unpack("<H", data[1:3])[0]
+                    data += self.socket.recv(desclen)                
 
                 if rectype == 7:
                     #print(f"rectype {rectype} Error")
-                    desclen = struct.unpack("<H", data[1:3])[0]
+                    desclen = struct.unpack("<H", data[2:4])[0]
                     data += self.socket.recv(desclen)
                 
                 if rectype == 9:
                     #print(f"rectype {rectype} Room")
-                    desclen = struct.unpack("<H", data[34:36])[0]
+                    desclen = struct.unpack("<H", data[35:37])[0]
                     data += self.socket.recv(desclen)
 
                 if rectype == 10:
                     #print(f"rectype {rectype} Character")
-                    desclen = struct.unpack("<H", data[45:47])[0]
+                    desclen = struct.unpack("<H", data[46:48])[0]
                     data += self.socket.recv(desclen)
 
                 if rectype == 11:
                     #print(f"rectype {rectype} Game")
-                    desclen = struct.unpack("<H", data[4:6])[0]
+                    desclen = struct.unpack("<H", data[5:7])[0]
                     data += self.socket.recv(desclen)
                     #print(desclen)
 
                 if rectype == 13:
                     #print(f"rectype {rectype} Connection")
-                    desclen = struct.unpack("<H", data[34:36])[0]
+                    desclen = struct.unpack("<H", data[35:37])[0]
                     data += self.socket.recv(desclen)
 
                 if rectype == 14:
                     #print(f"rectype {rectype} Version")
-                    desclen = struct.unpack("<H", data[2:4])[0]
+                    desclen = struct.unpack("<H", data[3:5])[0]
                     data += self.socket.recv(desclen)
 
-                packet = bytes([rectype.value]) + data
-
+                packet = data
+                #packet = bytes([rectype.value]) + data
+                #print(f"packet: {packet}")
                 self.data_received.emit(packet)
                 
             except OSError as e:
@@ -207,12 +212,20 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         ML.setData(ML.index(row), text)
         self.ui.Connections.scrollToTop()
 
+    def UpdateCharacterInfo(self, info, desc):
+        
+        self.ui.Player_Name.setText(info[1].decode('utf-8'))
+        self.ui.CharacterAttack.setText(str(info[3]))
+        self.ui.Character_Armor.setText(str(info[4]))
+        self.ui.Character_Regen.setText(str(info[5]))
+        self.ui.Character_Health.setText(str(info[6]))
+        self.ui.Character_Gold.setText(str(info[7]))
+        self.ui.Player_Description.setText(desc)
+
     def handleData(self, packet):
         lurktype = LurkType(packet[0])
-        data = packet[1:]
-        print(f"lurktype: {lurktype}")
-        print(f"data: {data}")
-
+        #data = packet[1:]
+        data = packet
         match lurktype:
             case 1:
                 msg = struct.unpack(Lurk.Message.format, packet[:67])
@@ -245,16 +258,31 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 err = struct.unpack(Lurk.Error.format, packet)
 
             case 8:
-                acpt = struct.unpack(Lurk.Accept.format, packet)
+                acpt = struct.unpack(Lurk.Accept.format, data)
+                acptype = acpt[1]
+                print(f"accepted type: {acptype}")
 
             case 9:
                 rm = struct.unpack(Lurk.Room.format, packet)
 
             case 10:
-                chrctr = struct.unpack(Lurk.Character.format, packet)
+                chrctr = struct.unpack(Lurk.Character.format, packet[:48])
+                desc = packet[48:].decode('utf-8')
+                print(f"   Type: {chrctr[0]}")
+                print(f"   Name: {chrctr[1].decode('utf-8')}")
+                print(f"  Flags: {chrctr[2]}")
+                print(f" Attack: {chrctr[3]}")
+                print(f"Defense: {chrctr[4]}")
+                print(f"  Regen: {chrctr[5]}")
+                print(f" Health: {chrctr[6]}")
+                print(f"   Gold: {chrctr[7]}")
+                print(f"Curr_rm: {chrctr[8]}")
+                print(f"Desclen: {chrctr[9]}")
+                print(f"   Desc: {desc}")
+                self.UpdateCharacterInfo(chrctr, desc)
 
             case 11:
-                gme = struct.unpack(Lurk.Game.format, data[:6])
+                gme = struct.unpack(Lurk.Game.format, data[:7])
                 InitPoints = gme[0]
                 StatLimit = gme[1]
                 DescLen = gme[2]
@@ -262,6 +290,10 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 self.AppendOutputView(Description)
                 self.AppendOutputView(f"Initial Points: {InitPoints}")
                 self.AppendOutputView(f"    Stat Limit: {StatLimit}")
+                self.AppendOutputView("To add your character type:")
+                self.AppendOutputView("/Character Name Attack Defense Regen Description")
+                #TODO Add alternate methods to append character info such as 1 by 1, or /Attack #,
+                # etc. for a more versatile client.  
 
             case 12:
                 lve = struct.unpack(Lurk.Leave.format, packet)
@@ -279,8 +311,6 @@ class SkyClientWindow(QtWidgets.QMainWindow):
 
             case _:
                 print(f"Unhandled Type: {lurktype}")
-
-
 
     def SendMessage(self, recipient:str, sender:str, message :str):
         None
@@ -330,14 +360,57 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             case "/VERSION":
                 return LurkType.Version
 
+    def checkCharacterInput(self, CharacterInfo : list):
+        incorrect = False
+        try:
+            CharacterInfo[2] = int(CharacterInfo[2])
+            CharacterInfo[3] = int(CharacterInfo[3])
+            CharacterInfo[4] = int(CharacterInfo[4])
+        except:
+            pass
+        for item in CharacterInfo:
+            if type(CharacterInfo[2]) != int or type(CharacterInfo[3]) != int or type(CharacterInfo[4]) != int:
+                #print(f"Type of {CharacterInfo[2]} is {type(CharacterInfo[2])}")
+                #print(f"Type of {CharacterInfo[3]} is {type(CharacterInfo[3])}")
+                #print(f"Type of {CharacterInfo[4]} is {type(CharacterInfo[4])}")
+                incorrect = True
+
+        if incorrect == True:
+            self.AppendOutputView("Make sure integers are used for character stats.")
+
+    def sendCharacterPacket(self, character : list):
+        character[0] = 10
+        character.insert(2, 255)# Flags
+        character.insert(6, 100) # Health
+        character.insert(7, 0) # Gold
+        character.insert(8, 0) # Room
+        character.insert(9, len(character[9]))
+        #print(f"Character: {character}")
+        packet = struct.pack(Lurk.Character.format + str(character[9]) + "s", 
+                    character[0],# Type 
+                    character[1].encode('utf-8'),# Name
+                    character[2],# Flags
+                    character[3],# Attack
+                    character[4],# Defense
+                    character[5],# Regen
+                    character[6],# Health
+                    character[7],# Gold
+                    character[8],# CurrRoom
+                    character[9],# Desclen
+                    character[10].encode('utf-8'))# Description
+        self.AppendOutputView(f"sending...{character}")
+        self.socket_handler.Send(packet)
+
     def ParseInput(self, input : str ):
         if not input:
-            print("No input")
+            #print("No input")
             return 
         input = input.strip()
         input = input.split()
-        
+        command = None
+        output = []
         for index, arg in enumerate(input):
+            #print(f"input: {input}")
             if arg == input[0]:
                 if arg.startswith('/'):
                     targ = self.FindCommand(arg)
@@ -345,16 +418,63 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                         if targ == cmd:
                             try:
                                 self.AppendOutputView(f"{targ.name} is a server only command")
+                                return
                             except:
                                 self.AppendOutputView(f"{targ} is not a lurk type.")
+                                return
                     try:
-                        print(f"Command: {targ.name}")
+                        print(f"     targ: {targ}")
+                        print(f"targ.name: {targ.name}")
+                        output.append(targ.name)
+                        command = targ
+                        
                     except:
-                        print(f"Bad Command")
+                        #print("Bad Command")
+                        self.AppendOutputView(f"No such command: {arg}")
+                        self.ui.Command_Input.clear()
+                        return
+                    
             else:
-                print(f"Arg-{index}: {arg}")
-        self.ui.Command_Input.clear()
-            
+                #print(f"Arg-{index}: {arg}")
+                try:
+                    output.append(arg)
+                except:
+                    pass
+
+        if command == 1:
+            pass
+        if command == 2:
+            pass
+        if command == 3:
+            pass
+        if command == 4:
+            pass
+        if command == 5:
+            pass
+        if command == 6:
+            pass
+        if command == 7:
+            pass
+        if command == 8:
+            pass
+        if command == 9:
+            pass
+        if command == 10:
+            try:
+                self.checkCharacterInput(output)
+                print(f"Command: {output}")
+                self.sendCharacterPacket(output)
+                self.ui.Command_Input.clear()
+            except:
+                self.ui.Command_Input.clear()
+        if command == 11:
+            pass
+        if command == 12:
+            pass
+        if command == 13:
+            pass
+        if command == 14:
+            pass
     def Help(self):
         self.AppendOutputView("Pressed Help")
         
