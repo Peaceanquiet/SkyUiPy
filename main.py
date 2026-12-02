@@ -169,19 +169,20 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.ui.Send.clicked.connect(self.SendButton)           # Send Button
         self.OutputList = QtCore.QStringListModel()
         self.MessageList = QtCore.QStringListModel()
+        self.CharactersList = QtCore.QStringListModel()
         self.ConnectionsList = QtCore.QStringListModel()
         self.ServerOnlyCommand = [LurkType.Error, LurkType.Accept, LurkType.Room, LurkType.Game, LurkType.Connection, LurkType.Version]
         self.ui.OutputListView.setModel(self.OutputList)
         self.ui.MessagingListView.setModel(self.MessageList)
         self.ui.Connections.setModel(self.ConnectionsList)
+        self.ui.CharactersAndEnemiesListView.setModel(self.CharactersList)
         self.thread = QThread()
         self.socket_handler = SocketHandler()
         self.socket_handler.moveToThread(self.thread)
         self.thread.start()
         self.socket_handler.data_received.connect(self.handleData)
         self.threads = []
-        self.enemies = []
-        self.connections = []
+        
         goldico = QPixmap("Assets/coin.png")
         healthico = QPixmap("Assets/health.png")
         defnseico = QPixmap("Assets/shield.png")
@@ -230,6 +231,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.ui.Character_Health.setText(str(info[6]))
         self.ui.Character_Gold.setText(str(info[7]))
         self.ui.Player_Description.setText(desc)
+        
 
     def UpdateRoomInfo(self, info, desc):
         print(f"update room[1]: {info[1]}")
@@ -237,6 +239,17 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.ui.Current_Room_Name.setText(str(info[2].decode('utf-8')))
         self.ui.Room_Number.setText(str(info[1]))
         self.ui.Room_Description.setText(desc)
+
+    def UpdateConnections(self, connections):
+        self.ConnectionsList.clear()
+        for conn in connections:
+            self.ConnectionsList.append(conn)
+        self.ui.Connections.update()
+
+    def UpdateCharactersList(self, characters):
+        self.CharactersList.clear()
+        for char in characters:
+            self.CharactersList.append(char)
 
     def handleData(self, packet):
         lurktype = LurkType(packet[0])
@@ -255,23 +268,17 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 message = packet[67:67 + msglen].decode('utf-8').strip()
                 self.AppendMessageView(msgSendr, message)
 
-            case 2:
-                Chngrm = struct.unpack(Lurk.Changeroom.format, packet)
-
-            case 3:
-                fite = struct.unpack(Lurk.Fight.format, packet)
-
-            case 4:
-                pvp = struct.unpack(Lurk.PvPFight.format, packet)
-
             case 5:
                 loots = struct.unpack(Lurk.Loot.format, packet)
 
-            case 6:
-                startl = struct.unpack(Lurk.Start.format, packet)
-
             case 7:
-                err = struct.unpack(Lurk.Error.format, packet)
+                err = struct.unpack(Lurk.Error.format, packet[:4])
+                msg = packet[4:].decode('utf-8')
+                print(f"       Type: {err[0]}")
+                print(f" Error Code: {err[1]}")
+                print(f"Message Len: {err[2]}")
+                print(f"    Message: {msg}")
+                print("TODO: HANDLE ERRORS")
 
             case 8:
                 acpt = struct.unpack(Lurk.Accept.format, data)
@@ -318,9 +325,6 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 #TODO Add alternate methods to append character info such as 1 by 1, or /Attack #,
                 # etc. for a more versatile client.  
 
-            case 12:
-                lve = struct.unpack(Lurk.Leave.format, packet)
-
             case 13:
                 cnct = struct.unpack(Lurk.Connection.format, packet[:37])
                 desc = packet[37:].decode('utf-8')
@@ -334,9 +338,6 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 vrsn = struct.unpack(Lurk.Version.format, packet)
                 self.AppendOutputView(f"Version {vrsn[1]}.{vrsn[2]}")
                 self.AppendOutputView(f"{vrsn[3]} Extensions")
-                #if vrsn[3] < 0:
-                #   for enumerate vrsn[3]:
-                #       print(extension)
 
             case _:
                 print(f"Unhandled Type: {lurktype}")
