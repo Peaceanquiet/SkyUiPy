@@ -1,7 +1,7 @@
 import sys
 from PyQt5 import QtWidgets
 from skyclient import Ui_SkyClient
-from PyQt5.QtGui import QIcon
+from PyQt5.QtGui import QIcon, QPixmap
 from PyQt5.QtCore import QObject, QThread, pyqtSignal, QThreadPool
 from PyQt5.QtWidgets import *
 from SkylurkProtocol import *
@@ -87,9 +87,6 @@ class SocketHandler(QObject):
 
                 packetLen = LurkTypeLen[rectype.name].value
                 data = self.socket.recv(packetLen)
-                print(f"  rectype: {rectype}")
-                print(f"packetlen: {packetLen}")
-                print(f"     data: {data}")
 
                 if rectype == 1:
                     #print(f"rectype {rectype} message")
@@ -183,6 +180,18 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.thread.start()
         self.socket_handler.data_received.connect(self.handleData)
         self.threads = []
+        self.enemies = []
+        self.connections = []
+        goldico = QPixmap("Assets/coin.png")
+        healthico = QPixmap("Assets/health.png")
+        defnseico = QPixmap("Assets/shield.png")
+        attackico = QPixmap("Assets/sword.png")
+        regenico = QPixmap("Assets/potion.png")
+        self.ui.Gold_Icon.setPixmap(goldico.scaled(self.ui.Gold_Icon.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
+        self.ui.Health_Icon.setPixmap(healthico.scaled(self.ui.Health_Icon.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
+        self.ui.Armor_Icon.setPixmap(defnseico.scaled(self.ui.Armor_Icon.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
+        self.ui.AttackIcon.setPixmap(attackico.scaled(self.ui.AttackIcon.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
+        self.ui.Regen_Icon.setPixmap(regenico.scaled(self.ui.Regen_Icon.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
 
     def AppendOutputView(self, text : str):
         OL = self.OutputList
@@ -221,6 +230,13 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.ui.Character_Health.setText(str(info[6]))
         self.ui.Character_Gold.setText(str(info[7]))
         self.ui.Player_Description.setText(desc)
+
+    def UpdateRoomInfo(self, info, desc):
+        print(f"update room[1]: {info[1]}")
+        print(f"update room[2]: {info[2]}")
+        self.ui.Current_Room_Name.setText(str(info[2].decode('utf-8')))
+        self.ui.Room_Number.setText(str(info[1]))
+        self.ui.Room_Description.setText(desc)
 
     def handleData(self, packet):
         lurktype = LurkType(packet[0])
@@ -263,7 +279,14 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 print(f"accepted type: {acptype}")
 
             case 9:
-                rm = struct.unpack(Lurk.Room.format, packet)
+                room = struct.unpack(Lurk.Room.format, packet[:37])
+                desc = packet[37:].decode('utf-8')
+                print(f"Type: {room[0]}")# Type
+                print(f"Rm #: {room[1]}")# Room Number
+                print(f"Name: {room[2].decode('utf-8')}")# Room Name
+                print(f"Dscl: {room[3]}")# Description Length
+                print(desc)# description
+                self.UpdateRoomInfo(room, desc)
 
             case 10:
                 chrctr = struct.unpack(Lurk.Character.format, packet[:48])
@@ -299,7 +322,13 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 lve = struct.unpack(Lurk.Leave.format, packet)
 
             case 13:
-                cnct = struct.unpack(Lurk.Connection.format, packet)
+                cnct = struct.unpack(Lurk.Connection.format, packet[:37])
+                desc = packet[37:].decode('utf-8')
+                print(f"Type: {cnct[0]}")# Type
+                print(f"Rm #: {cnct[1]}")# Room Number
+                print(f"Name: {cnct[2].decode('utf-8')}")# Room Name
+                print(f"Dscl: {cnct[3]}")# Description Length
+                print(desc)# Description
 
             case 14:
                 vrsn = struct.unpack(Lurk.Version.format, packet)
@@ -401,6 +430,13 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.AppendOutputView(f"sending...{character}")
         self.socket_handler.Send(packet)
 
+    def SendStart(self):
+        packet = struct.pack(Lurk.Start.format, 6)
+        self.socket_handler.Send(packet)
+        self.AppendOutputView("Starting Game...")
+        self.ui.Command_Input.clear()
+        
+
     def ParseInput(self, input : str ):
         if not input:
             #print("No input")
@@ -452,11 +488,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         if command == 5:
             pass
         if command == 6:
-            pass
-        if command == 7:
-            pass
-        if command == 8:
-            pass
+            self.SendStart()
         if command == 9:
             pass
         if command == 10:
