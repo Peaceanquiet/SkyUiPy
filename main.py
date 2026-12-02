@@ -11,8 +11,8 @@ import struct
 #from threading import *
 # Icon attribution <a href="https://www.flaticon.com/free-icons/rpg" title="rpg icons">Rpg icons created by kliwir art - Flaticon</a>
 
-#DHOST = 'localhost' # Default remote host where most, if not all servers are located.
-DHOST = 'isoptera.lcsc.edu'
+DHOST = 'localhost' # Default remote host where most, if not all servers are located.
+#DHOST = 'isoptera.lcsc.edu'
 DPORT = 5005 # Default port for SkyServer.
 s = None
 
@@ -288,27 +288,20 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             case 9:
                 room = struct.unpack(Lurk.Room.format, packet[:37])
                 desc = packet[37:].decode('utf-8')
+                print("=============================================")
+                print("                    Room                     ")
+                print("=============================================")
                 print(f"Type: {room[0]}")# Type
                 print(f"Rm #: {room[1]}")# Room Number
                 print(f"Name: {room[2].decode('utf-8')}")# Room Name
                 print(f"Dscl: {room[3]}")# Description Length
                 print(desc)# description
+                print("=============================================")
                 self.UpdateRoomInfo(room, desc)
 
             case 10:
                 chrctr = struct.unpack(Lurk.Character.format, packet[:48])
                 desc = packet[48:].decode('utf-8')
-                print(f"   Type: {chrctr[0]}")
-                print(f"   Name: {chrctr[1].decode('utf-8')}")
-                print(f"  Flags: {chrctr[2]}")
-                print(f" Attack: {chrctr[3]}")
-                print(f"Defense: {chrctr[4]}")
-                print(f"  Regen: {chrctr[5]}")
-                print(f" Health: {chrctr[6]}")
-                print(f"   Gold: {chrctr[7]}")
-                print(f"Curr_rm: {chrctr[8]}")
-                print(f"Desclen: {chrctr[9]}")
-                print(f"   Desc: {desc}")
                 self.UpdateCharacterInfo(chrctr, desc)
 
             case 11:
@@ -328,11 +321,16 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             case 13:
                 cnct = struct.unpack(Lurk.Connection.format, packet[:37])
                 desc = packet[37:].decode('utf-8')
+                print("=============================================")
+                print("               Connection                    ")
+                print("=============================================")
                 print(f"Type: {cnct[0]}")# Type
                 print(f"Rm #: {cnct[1]}")# Room Number
                 print(f"Name: {cnct[2].decode('utf-8')}")# Room Name
                 print(f"Dscl: {cnct[3]}")# Description Length
                 print(desc)# Description
+                print("=============================================\n")
+
 
             case 14:
                 vrsn = struct.unpack(Lurk.Version.format, packet)
@@ -437,6 +435,24 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.AppendOutputView("Starting Game...")
         self.ui.Command_Input.clear()
         
+    def ClearUIInfo(self):
+        ui = self.ui
+        ui.Character_Armor.setText("Character Armor")
+        ui.Character_Gold.setText("Character Gold")
+        ui.Character_Health.setText("Character Health")
+        ui.Character_Regen.setText("Character Regen")
+        ui.CharacterAttack.setText("Character Attack")
+        ui.Player_Name.setText("Character Name")
+        ui.Player_Description.setText("Character Description")
+        opl = self.OutputList
+        opl.removeRows(0, opl.rowCount())
+        ui.Room_Description.setText("Room Description")
+        ui.Room_Number.setText("Room #")
+        ui.Current_Room_Name.setText("Room Name")
+        #TODO Add clear connections
+        #TODO Add clear characters/enemies
+        #TODO Add clear messages
+
 
     def ParseInput(self, input : str ):
         if not input:
@@ -514,6 +530,9 @@ class SkyClientWindow(QtWidgets.QMainWindow):
 
     def Leave(self):
         #send leave protocol
+        packet = struct.pack(Lurk.Leave.format, 12)
+        self.socket_handler.Send(packet)
+        self.ClearUIInfo()
         self.socket_handler.Disconnect()
         
         #self.AppendOutputView("Pressed Leave")
