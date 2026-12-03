@@ -16,8 +16,8 @@ DHOST = 'localhost' # Default remote host where most, if not all servers are loc
 DPORT = 5005 # Default port for SkyServer.
 s = None
 
-class Worker(QObject):        
-    lurk_message = pyqtSignal(bytes)
+#class Worker(QObject):        
+#    lurk_message = pyqtSignal(bytes)
     
 class SocketHandler(QObject):
     #data_received = LurkType
@@ -182,12 +182,17 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.thread.start()
         self.socket_handler.data_received.connect(self.handleData)
         self.threads = []
+        self.ClientCharacter = None
+        self.NameCheck = ""
+        self.InitialCharacter = 0
+        #self.ReceivedError = False
         
         goldico = QPixmap("Assets/coin.png")
         healthico = QPixmap("Assets/health.png")
         defnseico = QPixmap("Assets/shield.png")
         attackico = QPixmap("Assets/sword.png")
         regenico = QPixmap("Assets/potion.png")
+
         self.ui.Gold_Icon.setPixmap(goldico.scaled(self.ui.Gold_Icon.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
         self.ui.Health_Icon.setPixmap(healthico.scaled(self.ui.Health_Icon.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
         self.ui.Armor_Icon.setPixmap(defnseico.scaled(self.ui.Armor_Icon.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
@@ -223,33 +228,66 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.ui.Connections.scrollToTop()
 
     def UpdateCharacterInfo(self, info, desc):
-        
         self.ui.Player_Name.setText(info[1].decode('utf-8'))
         self.ui.CharacterAttack.setText(str(info[3]))
         self.ui.Character_Armor.setText(str(info[4]))
         self.ui.Character_Regen.setText(str(info[5]))
         self.ui.Character_Health.setText(str(info[6]))
         self.ui.Character_Gold.setText(str(info[7]))
-        self.ui.Player_Description.setText(desc)
-        
+        self.ui.Player_Description.setText(desc)    
 
     def UpdateRoomInfo(self, info, desc):
-        print(f"update room[1]: {info[1]}")
-        print(f"update room[2]: {info[2]}")
         self.ui.Current_Room_Name.setText(str(info[2].decode('utf-8')))
         self.ui.Room_Number.setText(str(info[1]))
         self.ui.Room_Description.setText(desc)
 
     def UpdateConnections(self, connections):
-        self.ConnectionsList.clear()
+        model = self.ConnectionsList
+        #print(f"Connection: {connections}")
+        connadd = []
         for conn in connections:
-            self.ConnectionsList.append(conn)
+            if conn == connections[0]:
+                pass
+            if conn == connections[1]:
+                connadd.append(conn)
+            if conn == connections[2]:
+                connadd.append(conn)
+            if conn == connections[3]:
+                pass
+            if conn == connections[4]:
+                pass
+                #connadd.append(conn)
+            #model.append(conn)
+        text = f"[{connadd[0]}]-{connadd[1]}"
+        row = model.rowCount()
+        model.insertRow(row)
+        model.setData(model.index(row), text)
+        self.ui.Connections.scrollToTop()
         self.ui.Connections.update()
 
-    def UpdateCharactersList(self, characters):
-        self.CharactersList.clear()
-        for char in characters:
-            self.CharactersList.append(char)
+    def UpdateCharactersList(self, character):
+        model = self.CharactersList
+        print(character)
+        charadd = []
+        charadd.append(character[1])#[0]Name
+        charadd.append(character[3])#[1]Attack
+        charadd.append(character[4])#[2]Defense
+        charadd.append(character[5])#[3]Regeneration
+        charadd.append(character[6])#[4]Health
+        charadd.append(character[7])#[5]Gold
+        #self.modelClear(self.CharactersList)
+
+        text = f"{charadd[0]} Health: [{charadd[4]}]\nA:{charadd[1]} D:{charadd[2]} R:{charadd[3]}\nGold: {charadd[5]}"
+        row = model.rowCount()
+        model.insertRow(row)
+        model.setData(model.index(row), text)
+        self.ui.CharactersAndEnemiesListView.scrollToTop()
+        self.ui.CharactersAndEnemiesListView.update()
+
+
+
+    #def StripWord(self, word : str):
+    #    word.decode('utf-8').rstrip('\x00').strip()
 
     def handleData(self, packet):
         lurktype = LurkType(packet[0])
@@ -279,30 +317,36 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 print(f"Message Len: {err[2]}")
                 print(f"    Message: {msg}")
                 print("TODO: HANDLE ERRORS")
+                #self.ReceivedError = True
+                self.AppendOutputView(f"Error[{err[1]}]: {msg}")
 
             case 8:
                 acpt = struct.unpack(Lurk.Accept.format, data)
                 acptype = acpt[1]
-                print(f"accepted type: {acptype}")
+                print(f"Server accepted type: {acptype}")
 
             case 9:
                 room = struct.unpack(Lurk.Room.format, packet[:37])
                 desc = packet[37:].decode('utf-8')
-                print("=============================================")
-                print("                    Room                     ")
-                print("=============================================")
-                print(f"Type: {room[0]}")# Type
-                print(f"Rm #: {room[1]}")# Room Number
-                print(f"Name: {room[2].decode('utf-8')}")# Room Name
-                print(f"Dscl: {room[3]}")# Description Length
-                print(desc)# description
-                print("=============================================")
                 self.UpdateRoomInfo(room, desc)
 
             case 10:
                 chrctr = struct.unpack(Lurk.Character.format, packet[:48])
+                lstchr = []
+                for item in chrctr:
+                    if(item == chrctr[1]):
+                        item = chrctr[1].decode('utf-8').rstrip('\x00').strip()
+                    lstchr.append(item)
+
                 desc = packet[48:].decode('utf-8')
-                self.UpdateCharacterInfo(chrctr, desc)
+                lstchr.append(desc)
+
+                if(lstchr[1].lower() == self.NameCheck.lower()):
+                    self.UpdateCharacterInfo(chrctr, desc)
+                else:
+                    print(f"{lstchr[1]} is not {self.NameCheck}")
+                    
+                    self.UpdateCharactersList(lstchr)
 
             case 11:
                 gme = struct.unpack(Lurk.Game.format, data[:7])
@@ -313,24 +357,19 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 self.AppendOutputView(Description)
                 self.AppendOutputView(f"Initial Points: {InitPoints}")
                 self.AppendOutputView(f"    Stat Limit: {StatLimit}")
-                self.AppendOutputView("To add your character type:")
-                self.AppendOutputView("/Character Name Attack Defense Regen Description")
+                self.AppendOutputView("To add your character type: '/Character Name Attack Defense Regen Description'")
                 #TODO Add alternate methods to append character info such as 1 by 1, or /Attack #,
                 # etc. for a more versatile client.  
 
             case 13:
                 cnct = struct.unpack(Lurk.Connection.format, packet[:37])
+                connection = []
+                for item in cnct:
+                    connection.append(item)
                 desc = packet[37:].decode('utf-8')
-                print("=============================================")
-                print("               Connection                    ")
-                print("=============================================")
-                print(f"Type: {cnct[0]}")# Type
-                print(f"Rm #: {cnct[1]}")# Room Number
-                print(f"Name: {cnct[2].decode('utf-8')}")# Room Name
-                print(f"Dscl: {cnct[3]}")# Description Length
-                print(desc)# Description
-                print("=============================================\n")
-
+                connection[2] = connection[2].decode('utf-8').rstrip('\x00').strip()
+                connection.append(desc)
+                self.UpdateConnections(connection)
 
             case 14:
                 vrsn = struct.unpack(Lurk.Version.format, packet)
@@ -398,13 +437,18 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             pass
         for item in CharacterInfo:
             if type(CharacterInfo[2]) != int or type(CharacterInfo[3]) != int or type(CharacterInfo[4]) != int:
-                #print(f"Type of {CharacterInfo[2]} is {type(CharacterInfo[2])}")
-                #print(f"Type of {CharacterInfo[3]} is {type(CharacterInfo[3])}")
-                #print(f"Type of {CharacterInfo[4]} is {type(CharacterInfo[4])}")
                 incorrect = True
 
         if incorrect == True:
             self.AppendOutputView("Make sure integers are used for character stats.")
+
+    def UpdateClientCharacter(self, character : list):
+        if self.ClientCharacter is None:
+            self.ClientCharacter = []
+            for char in character:
+                self.ClientCharacter.append(char)
+
+        print(f"Updated Character: {self.ClientCharacter}")
 
     def sendCharacterPacket(self, character : list):
         character[0] = 10
@@ -413,7 +457,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         character.insert(7, 0) # Gold
         character.insert(8, 0) # Room
         character.insert(9, len(character[9]))
-        #print(f"Character: {character}")
+        self.UpdateClientCharacter(character)
         packet = struct.pack(Lurk.Character.format + str(character[9]) + "s", 
                     character[0],# Type 
                     character[1].encode('utf-8'),# Name
@@ -426,6 +470,8 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                     character[8],# CurrRoom
                     character[9],# Desclen
                     character[10].encode('utf-8'))# Description
+        
+        
         self.AppendOutputView(f"sending...{character}")
         self.socket_handler.Send(packet)
 
@@ -434,7 +480,16 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.socket_handler.Send(packet)
         self.AppendOutputView("Starting Game...")
         self.ui.Command_Input.clear()
-        
+
+    def modelClear(self, model):
+        model.removeRows(0, model.rowCount())
+
+    def ClearRoomInfo(self):
+        ui = self.ui
+        ui.Current_Room_Name.clear()
+        ui.Room_Number.clear()
+        ui.Room_Description.clear()
+
     def ClearUIInfo(self):
         ui = self.ui
         ui.Character_Armor.setText("Character Armor")
@@ -444,26 +499,24 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         ui.CharacterAttack.setText("Character Attack")
         ui.Player_Name.setText("Character Name")
         ui.Player_Description.setText("Character Description")
-        opl = self.OutputList
-        opl.removeRows(0, opl.rowCount())
         ui.Room_Description.setText("Room Description")
         ui.Room_Number.setText("Room #")
         ui.Current_Room_Name.setText("Room Name")
-        #TODO Add clear connections
-        #TODO Add clear characters/enemies
-        #TODO Add clear messages
-
+        self.modelClear(self.OutputList)
+        # uncomment below as they are added (so no crashing)
+        self.modelClear(self.MessageList)
+        self.modelClear(self.CharactersList)
+        self.modelClear(self.ConnectionsList)
 
     def ParseInput(self, input : str ):
         if not input:
-            #print("No input")
             return 
         input = input.strip()
         input = input.split()
         command = None
         output = []
+        desc = ""
         for index, arg in enumerate(input):
-            #print(f"input: {input}")
             if arg == input[0]:
                 if arg.startswith('/'):
                     targ = self.FindCommand(arg)
@@ -476,28 +529,36 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                                 self.AppendOutputView(f"{targ} is not a lurk type.")
                                 return
                     try:
-                        print(f"     targ: {targ}")
-                        print(f"targ.name: {targ.name}")
                         output.append(targ.name)
                         command = targ
-                        
+                    
                     except:
-                        #print("Bad Command")
                         self.AppendOutputView(f"No such command: {arg}")
                         self.ui.Command_Input.clear()
                         return
                     
             else:
-                #print(f"Arg-{index}: {arg}")
                 try:
-                    output.append(arg)
+                    if command == 10 and index >= 5:
+                        desc += f"{arg} "
+                    else:
+                        output.append(arg)
                 except:
                     pass
-
         if command == 1:
             pass
-        if command == 2:
-            pass
+        if command == 2:#Changeroom
+            packet = struct.pack(Lurk.Changeroom.format, targ, int(output[1]))
+            #if self.ReceivedError == True:
+            #    self.ReceivedError = False
+            #else:
+            self.ClearRoomInfo()
+            self.socket_handler.Send(packet)
+            self.ui.Command_Input.clear()
+            self.modelClear(self.ConnectionsList)
+            self.modelClear(self.CharactersList)
+
+
         if command == 3:
             pass
         if command == 4:
@@ -510,8 +571,10 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             pass
         if command == 10:
             try:
+                self.NameCheck = output[1]
+                self.InitialCharacter = 1
+                output.append(desc.strip())
                 self.checkCharacterInput(output)
-                print(f"Command: {output}")
                 self.sendCharacterPacket(output)
                 self.ui.Command_Input.clear()
             except:
@@ -527,20 +590,24 @@ class SkyClientWindow(QtWidgets.QMainWindow):
     def Help(self):
         self.AppendOutputView("Pressed Help")
         
-
     def Leave(self):
         #send leave protocol
         packet = struct.pack(Lurk.Leave.format, 12)
         self.socket_handler.Send(packet)
         self.ClearUIInfo()
         self.socket_handler.Disconnect()
+        self.InitialCharacter = 0
+        self.NameCheck = ""
+        self.ClientCharacter = None
         
         #self.AppendOutputView("Pressed Leave")
 
     def Connect(self):
         input = self.ui.IP_Input.toPlainText()
-        self.AppendOutputView(input)
-        self.socket_handler.Connect(DHOST, DPORT)
+        if input == "":
+            input = f"{DHOST}:{DPORT}"
+            self.AppendOutputView(f"Connecting to: {input}")
+            self.socket_handler.Connect(DHOST, DPORT)
 
     def AJB(self):
             if self.ui.AutoJoinBattles.isChecked():
@@ -554,11 +621,11 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         iText = self.ui.Command_Input.toPlainText()
         self.ParseInput(iText)
         # Parse Text
-        self.AppendOutputView(iText)
+        #self.AppendOutputView(iText)
 
     def Move(self):
         self.AppendOutputView("Pressed Move")
-
+        
     def RmAbout(self):
         self.AppendOutputView("Pressed Room About")
 
