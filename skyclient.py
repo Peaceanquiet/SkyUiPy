@@ -552,7 +552,7 @@ class Ui_SkyClient(object):
         _translate = QtCore.QCoreApplication.translate
         SkyClient.setWindowTitle(_translate("SkyClient", "SkyClient"))
         self.SkyClientLogo.setText(_translate("SkyClient", "SkyClient"))
-        self.IP_Input.setPlaceholderText(_translate("SkyClient", "Enter IP address here"))
+        self.IP_Input.setPlaceholderText(_translate("SkyClient", "Enter IP address here, default host is Isoptera.lcsc.edu."))
         self.Help_Button.setText(_translate("SkyClient", "Help"))
         self.LeaveButton.setText(_translate("SkyClient", "Leave"))
         self.IP_Connect_Button.setText(_translate("SkyClient", "Connect"))

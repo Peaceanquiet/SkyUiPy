@@ -7,18 +7,16 @@ from PyQt5.QtWidgets import *
 from SkylurkProtocol import *
 from socket import *
 import struct
+import warnings
+warnings.filterwarnings("ignore", message=".*sipPyTypeDict.*")
 
-#from threading import *
 # Icon attribution <a href="https://www.flaticon.com/free-icons/rpg" title="rpg icons">Rpg icons created by kliwir art - Flaticon</a>
 
 #DHOST = 'localhost' # Default remote host where most, if not all servers are located.
 DHOST = 'isoptera.lcsc.edu'
 DPORT = 5005 # Default port for SkyServer.
-s = None
+#s = None
 
-#class Worker(QObject):        
-#    lurk_message = pyqtSignal(bytes)
-    
 class SocketHandler(QObject):
     #data_received = LurkType
     data_received = QtCore.pyqtSignal(bytes)
@@ -258,8 +256,8 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 pass
                 #connadd.append(conn)
             #model.append(conn)
-        text = f"[{connadd[0]}] - {connadd[1]}"
         row = model.rowCount()
+        text = f"[{connadd[0]}] - {connadd[1]}"
         model.insertRow(row)
         model.setData(model.index(row), text)
         self.ui.Connections.scrollToTop()
@@ -276,18 +274,13 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         charadd.append(character[7])#[5]Gold
         charadd.append(character[10])#[6]Description
         #self.modelClear(self.CharactersList)
-
-        text = f"{charadd[0]}\nHealth: {charadd[4]}\nA: {charadd[1]} D: {charadd[2]} R: {charadd[3]}\nGold: {charadd[5]}\n{charadd[6]}"
         row = model.rowCount()
+
+        text = f"{charadd[0]} [{row + 1}]\nHealth: {charadd[4]}\nA: {charadd[1]} D: {charadd[2]} R: {charadd[3]}\nGold: {charadd[5]}\n{charadd[6]}"
         model.insertRow(row)
         model.setData(model.index(row), text)
         self.ui.CharactersAndEnemiesListView.scrollToTop()
         self.ui.CharactersAndEnemiesListView.update()
-
-
-
-    #def StripWord(self, word : str):
-    #    word.decode('utf-8').rstrip('\x00').strip()
 
     def handleData(self, packet):
         lurktype = LurkType(packet[0])
@@ -508,6 +501,30 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.modelClear(self.CharactersList)
         self.modelClear(self.ConnectionsList)
 
+    def ParseIP(self):
+        input = self.ui.IP_Input.toPlainText()
+        colon = False
+        index = None
+        for i, char in enumerate(input):
+            if char == ":":
+                index = i
+                colon = True
+        l = None
+        r = None
+
+        if input == "":
+            input = f"{DHOST}:{DPORT}"
+            self.AppendOutputView(f"Connecting to: {input}")
+            self.socket_handler.Connect(DHOST, DPORT)
+        elif colon == True:
+            l = input[:index]
+            r = int(input[index+1:])
+            self.socket_handler.Connect(l,r)
+        else:
+            self.socket_handler.Connect(DHOST, int(input))
+
+
+
     def ParseInput(self, input : str ):
         if not input:
             return 
@@ -558,7 +575,6 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             self.modelClear(self.ConnectionsList)
             self.modelClear(self.CharactersList)
 
-
         if command == 3:
             pass
         if command == 4:
@@ -587,6 +603,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             pass
         if command == 14:
             pass
+    
     def Help(self):
         self.AppendOutputView("Pressed Help")
         
@@ -603,11 +620,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         #self.AppendOutputView("Pressed Leave")
 
     def Connect(self):
-        input = self.ui.IP_Input.toPlainText()
-        if input == "":
-            input = f"{DHOST}:{DPORT}"
-            self.AppendOutputView(f"Connecting to: {input}")
-            self.socket_handler.Connect(DHOST, DPORT)
+        self.ParseIP()
 
     def AJB(self):
             if self.ui.AutoJoinBattles.isChecked():

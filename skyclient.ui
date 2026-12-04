@@ -92,7 +92,7 @@
                  <string notr="true">background-color: white</string>
                 </property>
                 <property name="placeholderText">
-                 <string>Enter IP address here</string>
+                 <string>Enter IP address here, default host is Isoptera.lcsc.edu.</string>
                 </property>
                </widget>
               </item>
