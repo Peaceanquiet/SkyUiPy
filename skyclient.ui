@@ -9,7 +9,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1556</width>
+    <width>1562</width>
     <height>910</height>
    </rect>
   </property>
@@ -823,10 +823,15 @@
              <cursorShape>CrossCursor</cursorShape>
             </property>
             <property name="styleSheet">
-             <string notr="true">background-color: white</string>
+             <string notr="true">background-color: white;
+QListView::item{background-color: teal, border: 2px, padding: 2px};
+QListView::item:alternate{background-color: grey, border: 2px, padding: 2px};</string>
             </property>
             <property name="editTriggers">
              <set>QAbstractItemView::NoEditTriggers</set>
+            </property>
+            <property name="alternatingRowColors">
+             <bool>true</bool>
             </property>
             <property name="wordWrap">
              <bool>true</bool>
@@ -1001,6 +1006,9 @@
           </property>
           <property name="editTriggers">
            <set>QAbstractItemView::NoEditTriggers</set>
+          </property>
+          <property name="alternatingRowColors">
+           <bool>true</bool>
           </property>
          </widget>
         </item>

@@ -11,8 +11,8 @@ import struct
 #from threading import *
 # Icon attribution <a href="https://www.flaticon.com/free-icons/rpg" title="rpg icons">Rpg icons created by kliwir art - Flaticon</a>
 
-DHOST = 'localhost' # Default remote host where most, if not all servers are located.
-#DHOST = 'isoptera.lcsc.edu'
+#DHOST = 'localhost' # Default remote host where most, if not all servers are located.
+DHOST = 'isoptera.lcsc.edu'
 DPORT = 5005 # Default port for SkyServer.
 s = None
 
@@ -258,7 +258,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 pass
                 #connadd.append(conn)
             #model.append(conn)
-        text = f"[{connadd[0]}]-{connadd[1]}"
+        text = f"[{connadd[0]}] - {connadd[1]}"
         row = model.rowCount()
         model.insertRow(row)
         model.setData(model.index(row), text)
@@ -267,7 +267,6 @@ class SkyClientWindow(QtWidgets.QMainWindow):
 
     def UpdateCharactersList(self, character):
         model = self.CharactersList
-        print(character)
         charadd = []
         charadd.append(character[1])#[0]Name
         charadd.append(character[3])#[1]Attack
@@ -275,9 +274,10 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         charadd.append(character[5])#[3]Regeneration
         charadd.append(character[6])#[4]Health
         charadd.append(character[7])#[5]Gold
+        charadd.append(character[10])#[6]Description
         #self.modelClear(self.CharactersList)
 
-        text = f"{charadd[0]} Health: [{charadd[4]}]\nA:{charadd[1]} D:{charadd[2]} R:{charadd[3]}\nGold: {charadd[5]}"
+        text = f"{charadd[0]}\nHealth: {charadd[4]}\nA: {charadd[1]} D: {charadd[2]} R: {charadd[3]}\nGold: {charadd[5]}\n{charadd[6]}"
         row = model.rowCount()
         model.insertRow(row)
         model.setData(model.index(row), text)

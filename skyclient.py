@@ -15,7 +15,7 @@ class Ui_SkyClient(object):
     def setupUi(self, SkyClient):
         SkyClient.setObjectName("SkyClient")
         SkyClient.setWindowModality(QtCore.Qt.NonModal)
-        SkyClient.resize(1556, 910)
+        SkyClient.resize(1562, 910)
         SkyClient.setStyleSheet("background-color: teal")
         self.centralwidget = QtWidgets.QWidget(SkyClient)
         self.centralwidget.setObjectName("centralwidget")
@@ -367,8 +367,11 @@ class Ui_SkyClient(object):
         font.setPointSize(12)
         self.Connections.setFont(font)
         self.Connections.viewport().setProperty("cursor", QtGui.QCursor(QtCore.Qt.CrossCursor))
-        self.Connections.setStyleSheet("background-color: white")
+        self.Connections.setStyleSheet("background-color: white;\n"
+"QListView::item{background-color: teal, border: 2px, padding: 2px};\n"
+"QListView::item:alternate{background-color: grey, border: 2px, padding: 2px};")
         self.Connections.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+        self.Connections.setAlternatingRowColors(True)
         self.Connections.setWordWrap(True)
         self.Connections.setObjectName("Connections")
         self.RoomLayout.addWidget(self.Connections)
@@ -447,6 +450,7 @@ class Ui_SkyClient(object):
         self.CharactersAndEnemiesListView.viewport().setProperty("cursor", QtGui.QCursor(QtCore.Qt.CrossCursor))
         self.CharactersAndEnemiesListView.setStyleSheet("background-color: white")
         self.CharactersAndEnemiesListView.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+        self.CharactersAndEnemiesListView.setAlternatingRowColors(True)
         self.CharactersAndEnemiesListView.setObjectName("CharactersAndEnemiesListView")
         self.EnemyandPlayerLayout.addWidget(self.CharactersAndEnemiesListView)
         self.CharacterInteractionLayout = QtWidgets.QVBoxLayout()
