@@ -523,7 +523,19 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         else:
             self.socket_handler.Connect(DHOST, int(input))
 
+    def FightEnemy(self):
+        self.modelClear(self.CharactersList)
+        packet = struct.pack(Lurk.Fight.format, 3)
+        self.socket_handler.Send(packet)
 
+    def PvPFightEnemy(self, enemy):
+        packet = struct.pack(Lurk.Fight.format, enemy.encode('utf-8'))
+        self.socket_handler.Send(packet)
+
+    def LootEnemy(self, enemy : str):
+        self.modelClear(self.CharactersList)
+        packet = struct.pack(Lurk.Loot.format, 5, enemy.encode('utf-8'))
+        self.socket_handler.Send(packet)
 
     def ParseInput(self, input : str ):
         if not input:
@@ -541,9 +553,16 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                         if targ == cmd:
                             try:
                                 self.AppendOutputView(f"{targ.name} is a server only command")
+                                self.ui.Command_Input.clear()
+                                self.ui.Command_Input.setFocus()
+                                self.ui.Command_Input.moveCursor()
                                 return
                             except:
                                 self.AppendOutputView(f"{targ} is not a lurk type.")
+                                self.ui.Command_Input.clear()
+                                self.ui.Command_Input.setFocus()
+                                self.ui.Command_Input.moveCursor()
+
                                 return
                     try:
                         output.append(targ.name)
@@ -552,6 +571,8 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                     except:
                         self.AppendOutputView(f"No such command: {arg}")
                         self.ui.Command_Input.clear()
+                        self.ui.Command_Input.setFocus()
+                        self.ui.Command_Input.moveCursor()
                         return
                     
             else:
@@ -562,9 +583,9 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                         output.append(arg)
                 except:
                     pass
-        if command == 1:
+        if command == 1:# Message
             pass
-        if command == 2:#Changeroom
+        if command == 2:# Changeroom
             packet = struct.pack(Lurk.Changeroom.format, targ, int(output[1]))
             #if self.ReceivedError == True:
             #    self.ReceivedError = False
@@ -575,17 +596,19 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             self.modelClear(self.ConnectionsList)
             self.modelClear(self.CharactersList)
 
-        if command == 3:
+        if command == 3:# Fight
+            self.FightEnemy()
+
+        if command == 4:# PvP Fight
+            self.PvPFightEnemy(output[1])
             pass
-        if command == 4:
-            pass
-        if command == 5:
-            pass
-        if command == 6:
+        if command == 5:# Loot
+            print(output)
+            self.LootEnemy(output[1])
+
+        if command == 6:# Start
             self.SendStart()
-        if command == 9:
-            pass
-        if command == 10:
+        if command == 10:# Character
             try:
                 self.NameCheck = output[1]
                 self.InitialCharacter = 1
@@ -595,13 +618,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 self.ui.Command_Input.clear()
             except:
                 self.ui.Command_Input.clear()
-        if command == 11:
-            pass
-        if command == 12:
-            pass
-        if command == 13:
-            pass
-        if command == 14:
+        if command == 12:# Leave
             pass
     
     def Help(self):
@@ -620,8 +637,11 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         #self.AppendOutputView("Pressed Leave")
 
     def Connect(self):
-        self.ParseIP()
-
+        try:
+            self.ParseIP()
+            self.ui.IP_Input.clear()
+        except error as e:
+            self.AppendOutputView(e)
     def AJB(self):
             if self.ui.AutoJoinBattles.isChecked():
                 self.AppendOutputView("Auto Join Battles True")
@@ -643,7 +663,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.AppendOutputView("Pressed Room About")
 
     def Fight(self):
-        self.AppendOutputView("Pressed Fight")
+        self.FightEnemy()
 
     def Loot(self):
         self.AppendOutputView("Pressed Loot")
