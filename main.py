@@ -160,10 +160,8 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.ui.AutoJoinBattles.clicked.connect(self.AJB)       # AJB Checkbox
         self.ui.EnterButton.clicked.connect(self.Enter)         # Enter Button
         self.ui.MoveButton.clicked.connect(self.Move)           # Move Button
-        self.ui.RoomAboutButton.clicked.connect(self.RmAbout)   # About (Room) Button
         self.ui.FightButton.clicked.connect(self.Fight)         # Fight Button
         self.ui.LootButton.clicked.connect(self.Loot)           # Loot Button
-        self.ui.AboutButton.clicked.connect(self.CharEnmyAbout) # About (Char/Enmy) Button
         self.ui.Send.clicked.connect(self.SendButton)           # Send Button
         self.OutputList = QtCore.QStringListModel()
         self.MessageList = QtCore.QStringListModel()
@@ -253,11 +251,11 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             if conn == connections[3]:
                 pass
             if conn == connections[4]:
-                pass
+                connadd.append(conn)
                 #connadd.append(conn)
             #model.append(conn)
         row = model.rowCount()
-        text = f"[{connadd[0]}] - {connadd[1]}"
+        text = f"([{connadd[0]}] - {connadd[1]})\n{connadd[2]}\n---------------------------------------------------------------"
         model.insertRow(row)
         model.setData(model.index(row), text)
         self.ui.Connections.scrollToTop()
@@ -266,6 +264,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
     def UpdateCharactersList(self, character):
         model = self.CharactersList
         charadd = []
+        
         charadd.append(character[1])#[0]Name
         charadd.append(character[3])#[1]Attack
         charadd.append(character[4])#[2]Defense
@@ -324,6 +323,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 self.UpdateRoomInfo(room, desc)
 
             case 10:
+                self.modelClear(self.CharactersList)
                 chrctr = struct.unpack(Lurk.Character.format, packet[:48])
                 lstchr = []
                 for item in chrctr:
@@ -337,8 +337,6 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 if(lstchr[1].lower() == self.NameCheck.lower()):
                     self.UpdateCharacterInfo(chrctr, desc)
                 else:
-                    print(f"{lstchr[1]} is not {self.NameCheck}")
-                    
                     self.UpdateCharactersList(lstchr)
 
             case 11:
@@ -451,6 +449,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         character.insert(8, 0) # Room
         character.insert(9, len(character[9]))
         self.UpdateClientCharacter(character)
+        #Findme
         packet = struct.pack(Lurk.Character.format + str(character[9]) + "s", 
                     character[0],# Type 
                     character[1].encode('utf-8'),# Name
@@ -496,7 +495,6 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         ui.Room_Number.setText("Room #")
         ui.Current_Room_Name.setText("Room Name")
         self.modelClear(self.OutputList)
-        # uncomment below as they are added (so no crashing)
         self.modelClear(self.MessageList)
         self.modelClear(self.CharactersList)
         self.modelClear(self.ConnectionsList)
@@ -534,6 +532,14 @@ class SkyClientWindow(QtWidgets.QMainWindow):
 
     def LootEnemy(self, enemy : str):
         self.modelClear(self.CharactersList)
+        print(f"enemy: {enemy}")
+        try:
+            enemy = int(enemy)
+        except:
+            pass
+        if type(enemy) == int:
+            print(f"{enemy} is an int")
+            enemy = str(enemy)
         packet = struct.pack(Lurk.Loot.format, 5, enemy.encode('utf-8'))
         self.socket_handler.Send(packet)
 
@@ -620,6 +626,70 @@ class SkyClientWindow(QtWidgets.QMainWindow):
                 self.ui.Command_Input.clear()
         if command == 12:# Leave
             pass
+
+#   character[0] = 10
+#   character.insert(2, 255)# Flags
+#   character.insert(6, 100) # Health
+#   character.insert(7, 0) # Gold
+#   character.insert(8, 0) # Room
+#   character.insert(9, len(character[9]))
+#   self.UpdateClientCharacter(character)
+
+#   packet = struct.pack(Lurk.Character.format + str(character[9]) + "s", 
+#       character[0],# Type 
+#       character[1].encode('utf-8'),# Name
+#       character[2],# Flags
+#       character[3],# Attack
+#       character[4],# Defense
+#       character[5],# Regen
+#       character[6],# Health
+#       character[7],# Gold
+#       character[8],# CurrRoom
+#       character[9],# Desclen
+#       character[10].encode('utf-8'))# Description        
+#   self.AppendOutputView(f"sending...{character}")
+#   self.socket_handler.Send(packet)
+# Message format BH32s30s2s
+# Type - B
+# Message Length - H
+# Recipient - 32s
+# Sender - 30s
+# End of Sender's name or Narration Marker - 2s
+# Message
+# packet = struct.pack(f"BH{len(recipient)}s{len(sender)}s,)
+    def ParseMessage(self, text):
+        
+        try:
+            sender = self.ClientCharacter[1]
+        except:#Should only happen when not in character
+            sender = "Brian"
+        atWho = text.split()[0]
+        message = ""
+        to = atWho.split()[0]
+        rcpnt = None
+        if atWho.startswith('@'):
+            print(f"Going to {atWho}")
+            atWho = atWho[1:]
+            msg = text.split()[1:]
+
+
+        else:
+            atWho = "all"
+            
+        print(f"atWho after ifelse: {atWho}")
+        for word in msg:
+            message += f"{word} "
+        message = message.strip()
+        #msgview = f"[{sender}] - {atwho} {message}"
+        print(atWho)
+        mlen = len(message)
+        packet = struct.pack(Lurk.Message.cformat+str(len(message))+"s", 1, mlen, atWho.encode('utf-8'), sender.encode('utf-8'), message.encode('utf-8'))
+        #packet = struct.pack(f"BH{len(atwho)}s{len(sender)}s{len(message)}s", 1, len(message), atwho.encode('utf-8'), sender.encode('utf-8'), message.encode('utf-8'))
+        print(f"Sending: {packet}")
+        self.AppendMessageView(sender, message)
+        self.socket_handler.Send(packet)        
+        self.ui.Message_Input.clear()
+
     
     def Help(self):
         self.AppendOutputView("Pressed Help")
@@ -657,10 +727,8 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         #self.AppendOutputView(iText)
 
     def Move(self):
+        # Get value of highlighted row
         self.AppendOutputView("Pressed Move")
-        
-    def RmAbout(self):
-        self.AppendOutputView("Pressed Room About")
 
     def Fight(self):
         self.FightEnemy()
@@ -672,7 +740,8 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         self.AppendOutputView("Pressed About Enemy/Character")
     
     def SendButton(self):
-        self.AppendOutputView("Pressed Send")
+        iText = self.ui.Message_Input.toPlainText()
+        self.ParseMessage(iText)
     
 
 if __name__ == '__main__':

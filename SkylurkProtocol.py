@@ -31,6 +31,7 @@ class Lurk:
     class Message:
         Type = LurkType.Message # 1
         format = "<BH32s30s2s"
+        cformat = "<BH32s32s"
         
         def __init__(self, Recipient : str, Sender : str, EOSNM : str, Message_Len : int):
             self.format = format

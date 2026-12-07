@@ -769,39 +769,6 @@
                 </property>
                </widget>
               </item>
-              <item>
-               <widget class="QPushButton" name="RoomAboutButton">
-                <property name="sizePolicy">
-                 <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                  <horstretch>0</horstretch>
-                  <verstretch>0</verstretch>
-                 </sizepolicy>
-                </property>
-                <property name="minimumSize">
-                 <size>
-                  <width>90</width>
-                  <height>30</height>
-                 </size>
-                </property>
-                <property name="maximumSize">
-                 <size>
-                  <width>60</width>
-                  <height>20</height>
-                 </size>
-                </property>
-                <property name="font">
-                 <font>
-                  <pointsize>12</pointsize>
-                 </font>
-                </property>
-                <property name="styleSheet">
-                 <string notr="true">background-color: aquamarine</string>
-                </property>
-                <property name="text">
-                 <string>About</string>
-                </property>
-               </widget>
-              </item>
              </layout>
             </item>
            </layout>
@@ -1083,33 +1050,6 @@ QListView::item:alternate{background-color: grey, border: 2px, padding: 2px};</s
             </property>
             <property name="text">
              <string>Loot</string>
-            </property>
-           </widget>
-          </item>
-          <item alignment="Qt::AlignRight|Qt::AlignTop">
-           <widget class="QPushButton" name="AboutButton">
-            <property name="minimumSize">
-             <size>
-              <width>90</width>
-              <height>30</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>90</width>
-              <height>30</height>
-             </size>
-            </property>
-            <property name="font">
-             <font>
-              <pointsize>12</pointsize>
-             </font>
-            </property>
-            <property name="styleSheet">
-             <string notr="true">background-color: aquamarine</string>
-            </property>
-            <property name="text">
-             <string>About</string>
             </property>
            </widget>
           </item>
