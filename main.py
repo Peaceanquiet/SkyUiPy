@@ -283,6 +283,7 @@ class SkyClientWindow(QtWidgets.QMainWindow):
 
     def handleData(self, packet):
         lurktype = LurkType(packet[0])
+        self.LatestReceivedType = LurkType(packet[0])
         #data = packet[1:]
         data = packet
         match lurktype:
@@ -320,6 +321,8 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             case 9:
                 room = struct.unpack(Lurk.Room.format, packet[:37])
                 desc = packet[37:].decode('utf-8')
+                self.modelClear(self.ConnectionsList)
+                self.modelClear(self.CharactersList)
                 self.UpdateRoomInfo(room, desc)
 
             case 10:
@@ -593,14 +596,12 @@ class SkyClientWindow(QtWidgets.QMainWindow):
             pass
         if command == 2:# Changeroom
             packet = struct.pack(Lurk.Changeroom.format, targ, int(output[1]))
-            #if self.ReceivedError == True:
-            #    self.ReceivedError = False
-            #else:
-            self.ClearRoomInfo()
             self.socket_handler.Send(packet)
+            #self.ClearRoomInfo()
             self.ui.Command_Input.clear()
-            self.modelClear(self.ConnectionsList)
-            self.modelClear(self.CharactersList)
+            #self.modelClear(self.ConnectionsList)
+            #self.modelClear(self.CharactersList)
+            
 
         if command == 3:# Fight
             self.FightEnemy()
@@ -627,36 +628,6 @@ class SkyClientWindow(QtWidgets.QMainWindow):
         if command == 12:# Leave
             pass
 
-#   character[0] = 10
-#   character.insert(2, 255)# Flags
-#   character.insert(6, 100) # Health
-#   character.insert(7, 0) # Gold
-#   character.insert(8, 0) # Room
-#   character.insert(9, len(character[9]))
-#   self.UpdateClientCharacter(character)
-
-#   packet = struct.pack(Lurk.Character.format + str(character[9]) + "s", 
-#       character[0],# Type 
-#       character[1].encode('utf-8'),# Name
-#       character[2],# Flags
-#       character[3],# Attack
-#       character[4],# Defense
-#       character[5],# Regen
-#       character[6],# Health
-#       character[7],# Gold
-#       character[8],# CurrRoom
-#       character[9],# Desclen
-#       character[10].encode('utf-8'))# Description        
-#   self.AppendOutputView(f"sending...{character}")
-#   self.socket_handler.Send(packet)
-# Message format BH32s30s2s
-# Type - B
-# Message Length - H
-# Recipient - 32s
-# Sender - 30s
-# End of Sender's name or Narration Marker - 2s
-# Message
-# packet = struct.pack(f"BH{len(recipient)}s{len(sender)}s,)
     def ParseMessage(self, text):
         
         try:
